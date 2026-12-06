@@ -22,7 +22,19 @@ Official n8n community node (zero runtime dependencies, `usableAsTool: true` ena
 
 ## Setup
 
-1. Grab a free **100-call sandbox key** (no card required) or upgrade (`$19/mo` for 10,000 calls) at https://irrigatingintelligence.com/apis#free-key.
+1. Grab a free **100-call sandbox key** (no card required), `$5` Starter Credit Pack (`2,500` calls), or upgrade (`$19/mo` for 10,000 calls) at https://irrigatingintelligence.com/apis#free-key.
 2. In n8n, go to **Settings -> Community Nodes -> Install** and enter `n8n-nodes-irrigating-intelligence`.
 3. Add **Irrigating Intelligence API** credentials with your `kb_free_...` or `kb_live_...` key.
 4. Connect the node directly into workflows or attach it to an **n8n AI Agent** tool slot (`usableAsTool: true`).
+
+## 5 Importable Workflow Templates (`templates/`)
+
+- `templates/01-australian-kyb-onboarding.json`: Australian KYB check (ABR + ASIC + ACNC + AusTender)
+- `templates/02-sec-form-d-to-contacts-hiring.json`: Weekly SEC Form D operating-company monitor
+- `templates/03-openfda-510k-medtech-monitor.json`: Weekly openFDA 510(k) MedTech clearance monitor
+- `templates/04-ai-readiness-seo-audit.json`: Website AI-Readiness (`llms.txt`) + DMARC deliverability audit
+- `templates/05-docs-to-rag-markdown-pipeline.json`: Docs URL to token-counted RAG Markdown chunks
+
+## Maintainer Note: Provenance Publishing
+
+Automated releases via `.github/workflows/publish.yml` include `permissions: { id-token: write, contents: read }` and run `npm publish --provenance --access public` for npm OIDC provenance attestation.

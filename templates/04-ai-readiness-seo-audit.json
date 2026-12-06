@@ -1,0 +1,58 @@
+{
+  "name": "Website AI-Readiness (llms.txt) + SEO & Deliverability Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-geo-1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "operation": "ai-readiness",
+        "url": "https://irrigatingintelligence.com"
+      },
+      "id": "ii-ai-readiness-1",
+      "name": "Audit AI Readiness",
+      "type": "n8n-nodes-irrigating-intelligence.irrigatingIntelligence",
+      "typeVersion": 1,
+      "position": [420, 300],
+      "credentials": {
+        "irrigatingIntelligenceApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Irrigating Intelligence API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "domain-intel",
+        "domain": "irrigatingintelligence.com"
+      },
+      "id": "ii-domain-1",
+      "name": "Audit Domain Deliverability",
+      "type": "n8n-nodes-irrigating-intelligence.irrigatingIntelligence",
+      "typeVersion": 1,
+      "position": [660, 300],
+      "credentials": {
+        "irrigatingIntelligenceApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Irrigating Intelligence API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Audit AI Readiness", "type": "main", "index": 0 }]]
+    },
+    "Audit AI Readiness": {
+      "main": [[{ "node": "Audit Domain Deliverability", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
