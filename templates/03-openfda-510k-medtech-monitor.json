@@ -15,6 +15,7 @@
     },
     {
       "parameters": {
+        "resource": "marketSignals",
         "operation": "fda-signals",
         "q": "imaging",
         "extraParamsJson": "{\"type\":\"510k\",\"days\":30,\"limit\":20}"

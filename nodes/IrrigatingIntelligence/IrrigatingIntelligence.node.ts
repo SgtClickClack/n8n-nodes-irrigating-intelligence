@@ -1,26 +1,32 @@
-import type {
-	IExecuteFunctions,
-	INodeExecutionData,
-	INodeType,
-	INodeTypeDescription,
-	IDataObject,
+import {
+	NodeApiError,
+	NodeConnectionTypes,
+	type IDataObject,
+	type IExecuteFunctions,
+	type INodeExecutionData,
+	type INodeType,
+	type INodeTypeDescription,
+	type JsonObject,
 } from 'n8n-workflow';
 
 export class IrrigatingIntelligence implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Irrigating Intelligence',
 		name: 'irrigatingIntelligence',
-		icon: 'file:irrigating.svg',
+		icon: {
+			light: 'file:irrigating.svg',
+			dark: 'file:irrigating.dark.svg',
+		},
 		group: ['transform'],
 		version: 1,
-		subtitle: '={{$parameter["operation"]}}',
+		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description: 'Query 15 B2B, Australian KYB/ABN, AusTender, SEC EDGAR, openFDA 510(k), Enrichment, Domain Intel, and RAG APIs',
 		defaults: {
 			name: 'Irrigating Intelligence',
 		},
 		usableAsTool: true,
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		credentials: [
 			{
 				name: 'irrigatingIntelligenceApi',
@@ -29,28 +35,133 @@ export class IrrigatingIntelligence implements INodeType {
 		],
 		properties: [
 			{
+				displayName: 'Resource',
+				name: 'resource',
+				type: 'options',
+				noDataExpression: true,
+				options: [
+					{ name: 'Australian Gov & KYB', value: 'australianGov' },
+					{ name: 'SEC, FDA & Hiring Signal', value: 'marketSignals' },
+					{ name: 'Web, SEO & RAG Intel', value: 'webRag' },
+				],
+				default: 'australianGov',
+			},
+			{
 				displayName: 'Operation',
 				name: 'operation',
 				type: 'options',
 				noDataExpression: true,
+				displayOptions: {
+					show: {
+						resource: ['australianGov'],
+					},
+				},
 				options: [
-					{ name: 'Australian ABN Lookup (/api/abn)', value: 'abn' },
-					{ name: 'Unified Australian KYB & Compliance (/api/au-kyb)', value: 'au-kyb' },
-					{ name: 'Australian Gov Tenders & Grants (/api/tenders)', value: 'tenders' },
-					{ name: 'SEC Form D Funding Signals (/api/sec-form-d)', value: 'sec-form-d' },
-					{ name: 'SEC EDGAR 8-K / S-1 / Form 4 Signals (/api/sec-signals)', value: 'sec-signals' },
-					{ name: 'openFDA 510(k) MedTech Clearances (/api/fda-signals)', value: 'fda-signals' },
-					{ name: 'Website Contact & Tech Stack Enricher (/api/enrich)', value: 'enrich' },
-					{ name: 'Domain RDAP, MX, SPF & DMARC Intel (/api/domain-intel)', value: 'domain-intel' },
-					{ name: 'AI-Readiness & llms.txt Auditor (/api/ai-readiness)', value: 'ai-readiness' },
-					{ name: 'URL & Docs to RAG Markdown (/api/markdown)', value: 'markdown' },
-					{ name: 'SEO Metadata & JSON-LD Extractor (/api/seo-meta)', value: 'seo-meta' },
-					{ name: 'Greenhouse, Lever & Ashby Jobs (/api/jobs)', value: 'jobs' },
-					{ name: 'Apple App Store Reviews & Sentiment (/api/appstore-reviews)', value: 'appstore-reviews' },
-					{ name: 'Australian Public Holidays (/api/au-holidays)', value: 'au-holidays' },
-					{ name: 'RSS, Atom & Podcast Feed to JSON (/api/rss-to-json)', value: 'rss-to-json' },
+					{
+						name: 'Australian ABN Lookup',
+						value: 'abn',
+						action: 'Look up a company on the business register',
+					},
+					{
+						name: 'Australian Gov Tenders & Grants',
+						value: 'tenders',
+						action: 'Search government tenders and grants',
+					},
+					{
+						name: 'Australian Public Holidays',
+						value: 'au-holidays',
+						action: 'Get public holidays and business days',
+					},
+					{
+						name: 'Unified Australian KYB & Compliance',
+						value: 'au-kyb',
+						action: 'Run unified business compliance checks',
+					},
 				],
 				default: 'abn',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						resource: ['marketSignals'],
+					},
+				},
+				options: [
+					{
+						name: 'Apple App Store Reviews & Sentiment',
+						value: 'appstore-reviews',
+						action: 'Extract app store reviews and sentiment',
+					},
+					{
+						name: 'Greenhouse, Lever & Ashby Jobs',
+						value: 'jobs',
+						action: 'Search open company job roles',
+					},
+					{
+						name: 'OpenFDA 510(k) MedTech Clearances',
+						value: 'fda-signals',
+						action: 'Search medical device clearances and recalls',
+					},
+					{
+						name: 'SEC EDGAR 8-K, S-1 & Form 4 Signals',
+						value: 'sec-signals',
+						action: 'Search corporate event and insider filings',
+					},
+					{
+						name: 'SEC Form D Funding Signals',
+						value: 'sec-form-d',
+						action: 'Search private company funding filings',
+					},
+				],
+				default: 'sec-form-d',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						resource: ['webRag'],
+					},
+				},
+				options: [
+					{
+						name: 'AI-Readiness & llms.txt Auditor',
+						value: 'ai-readiness',
+						action: 'Audit website crawler access and readiness',
+					},
+					{
+						name: 'Domain RDAP, MX, SPF & DMARC Intel',
+						value: 'domain-intel',
+						action: 'Audit domain deliverability and registration age',
+					},
+					{
+						name: 'RSS, Atom & Podcast Feed to JSON',
+						value: 'rss-to-json',
+						action: 'Parse syndication or podcast feed entries',
+					},
+					{
+						name: 'SEO Metadata & JSON-LD Extractor',
+						value: 'seo-meta',
+						action: 'Extract page metadata and structured schema',
+					},
+					{
+						name: 'URL & Docs to RAG Markdown',
+						value: 'markdown',
+						action: 'Convert a documentation page to markdown chunks',
+					},
+					{
+						name: 'Website Contact & Tech Stack Enricher',
+						value: 'enrich',
+						action: 'Enrich website contacts and tech stack',
+					},
+				],
+				default: 'enrich',
 			},
 			{
 				displayName: 'Query / Keyword',
@@ -117,8 +228,7 @@ export class IrrigatingIntelligence implements INodeType {
 
 				const qs: IDataObject = {};
 				if (q) {
-					if (operation === 'fda-signals') qs.q = q;
-					else if (operation === 'jobs' || operation === 'rss-to-json') qs.keyword = q;
+					if (operation === 'jobs' || operation === 'rss-to-json') qs.keyword = q;
 					else if (operation === 'appstore-reviews') qs.search = q;
 					else qs.q = q;
 				}
@@ -156,7 +266,7 @@ export class IrrigatingIntelligence implements INodeType {
 					});
 					continue;
 				}
-				throw error;
+				throw new NodeApiError(this.getNode(), error as JsonObject);
 			}
 		}
 

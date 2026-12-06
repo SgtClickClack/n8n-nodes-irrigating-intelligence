@@ -11,6 +11,7 @@
     },
     {
       "parameters": {
+        "resource": "australianGov",
         "operation": "au-kyb",
         "q": "53102443916",
         "extraParamsJson": "{\"includeTenders\":true}"

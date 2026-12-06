@@ -15,6 +15,7 @@
     },
     {
       "parameters": {
+        "resource": "marketSignals",
         "operation": "sec-form-d",
         "q": "AI",
         "extraParamsJson": "{\"days\":14,\"operatingOnly\":true,\"excludeAmendments\":true,\"limit\":15}"

@@ -11,6 +11,7 @@
     },
     {
       "parameters": {
+        "resource": "webRag",
         "operation": "ai-readiness",
         "url": "https://irrigatingintelligence.com"
       },
@@ -28,6 +29,7 @@
     },
     {
       "parameters": {
+        "resource": "webRag",
         "operation": "domain-intel",
         "domain": "irrigatingintelligence.com"
       },

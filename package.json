@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-irrigating-intelligence",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Verified n8n community node (zero runtime dependencies, AI Agent usableAsTool) for Irrigating Intelligence B2B, Australian KYB/ABN, AusTender, SEC EDGAR, openFDA 510(k), Enrichment, Domain Intel, and RAG APIs.",
   "keywords": [
     "n8n-community-node-package",
@@ -26,8 +26,11 @@
   },
   "main": "index.js",
   "scripts": {
-    "build": "tsc && node -e \"require('fs').copyFileSync('nodes/IrrigatingIntelligence/irrigating.svg','dist/nodes/IrrigatingIntelligence/irrigating.svg')\"",
+    "build": "tsc && node -e \"const fs=require('fs');fs.copyFileSync('nodes/IrrigatingIntelligence/irrigating.svg','dist/nodes/IrrigatingIntelligence/irrigating.svg');fs.copyFileSync('nodes/IrrigatingIntelligence/irrigating.dark.svg','dist/nodes/IrrigatingIntelligence/irrigating.dark.svg')\"",
     "dev": "tsc --watch"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
   },
   "files": [
     "dist"

@@ -11,6 +11,7 @@
     },
     {
       "parameters": {
+        "resource": "webRag",
         "operation": "markdown",
         "url": "https://fastapi.tiangolo.com/tutorial/first-steps/",
         "extraParamsJson": "{\"chunkSize\":2000}"

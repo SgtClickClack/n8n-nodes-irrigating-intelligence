@@ -2,12 +2,17 @@ import type {
 	IAuthenticateGeneric,
 	ICredentialTestRequest,
 	ICredentialType,
+	Icon,
 	INodeProperties,
 } from 'n8n-workflow';
 
 export class IrrigatingIntelligenceApi implements ICredentialType {
 	name = 'irrigatingIntelligenceApi';
 	displayName = 'Irrigating Intelligence API';
+	icon: Icon = {
+		light: 'file:../nodes/IrrigatingIntelligence/irrigating.svg',
+		dark: 'file:../nodes/IrrigatingIntelligence/irrigating.dark.svg',
+	};
 	documentationUrl = 'https://irrigatingintelligence.com/apis';
 	properties: INodeProperties[] = [
 		{
