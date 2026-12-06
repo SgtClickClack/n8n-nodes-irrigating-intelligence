@@ -1,0 +1,49 @@
+{
+  "name": "n8n-nodes-irrigating-intelligence",
+  "version": "1.0.0",
+  "description": "Verified n8n community node (zero runtime dependencies, AI Agent usableAsTool) for Irrigating Intelligence B2B, Australian KYB/ABN, AusTender, SEC EDGAR, openFDA 510(k), Enrichment, Domain Intel, and RAG APIs.",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "irrigating-intelligence",
+    "abn",
+    "kyb",
+    "sec-edgar",
+    "openfda",
+    "b2b-enrichment",
+    "rag",
+    "ai-agent"
+  ],
+  "license": "MIT",
+  "homepage": "https://irrigatingintelligence.com/apis",
+  "author": {
+    "name": "Julian Gilbert-Roberts",
+    "email": "julian.g.roberts@gmail.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SgtClickClack/n8n-nodes-irrigating-intelligence.git"
+  },
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc && node -e \"require('fs').copyFileSync('nodes/IrrigatingIntelligence/irrigating.svg','dist/nodes/IrrigatingIntelligence/irrigating.svg')\"",
+    "dev": "tsc --watch"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/IrrigatingIntelligenceApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/IrrigatingIntelligence/IrrigatingIntelligence.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "n8n-workflow": "^2.0.0",
+    "typescript": "^5.7.0"
+  }
+}
