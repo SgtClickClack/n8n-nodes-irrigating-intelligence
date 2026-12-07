@@ -23,9 +23,11 @@ Official n8n community node (zero runtime dependencies, `usableAsTool: true` ena
 ## Setup
 
 1. Grab a free **100-call sandbox key** (no card required), `$5` Starter Credit Pack (`2,500` calls), or upgrade (`$19/mo` for 10,000 calls) at https://irrigatingintelligence.com/apis#free-key.
-2. In n8n, go to **Settings -> Community Nodes -> Install** and enter `n8n-nodes-irrigating-intelligence`.
-3. Add **Irrigating Intelligence API** credentials with your `kb_free_...` or `kb_live_...` key.
-4. Connect the node directly into workflows or attach it to an **n8n AI Agent** tool slot (`usableAsTool: true`).
+2. Manage keys, inspect 30-day request logs, run bulk CSV enrichments, or test all 15 endpoints live in the **Developer Portal**: https://irrigatingintelligence.com/dashboard.
+3. Live 30-day API uptime & latency telemetry: https://irrigatingintelligence.com/status.
+4. In n8n, go to **Settings -> Community Nodes -> Install** and enter `n8n-nodes-irrigating-intelligence`.
+5. Add **Irrigating Intelligence API** credentials with your `kb_free_...` or `kb_live_...` key.
+6. Connect the node directly into workflows or attach it to an **n8n AI Agent** tool slot (`usableAsTool: true`).
 
 ## 5 Importable Workflow Templates (`templates/`)
 
