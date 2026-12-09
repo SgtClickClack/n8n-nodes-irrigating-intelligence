@@ -1,0 +1,156 @@
+{
+  "name": "Australian KYB Onboarding Verification (ABR + ASIC + ACNC + AusTender)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-1",
+      "name": "When clicking Execute Workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "abn-field",
+              "name": "abn",
+              "value": "53102443916",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-abn-1",
+      "name": "Set Supplier ABN or ACN",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://irrigatingintelligence.com/api/au-kyb",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.abn }}"
+            },
+            {
+              "name": "includeTenders",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "http-au-kyb-1",
+      "name": "Verify Australian KYB via API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "kyb-pass-check",
+              "leftValue": "={{ $json.kybSummary.pass }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-kyb-pass-1",
+      "name": "KYB Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        940,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Australian KYB Onboarding Verification\n\nUses the built-in n8n **HTTP Request** node to call the unified Irrigating Intelligence AU KYB API (`GET https://irrigatingintelligence.com/api/au-kyb`), returning ATO Modulo-89 checksum, live ABR entity status, GST registration date, ASIC company status, ACNC charity flags, and AusTender federal contracts in one call.\n\n### Setup\n1. Claim a free 100-call starter key (no credit card required) at https://irrigatingintelligence.com/apis#free-key\n2. Create a **Header Auth** credential on the HTTP Request node:\n   - **Name:** `X-API-Key`\n   - **Value:** your starter key\n3. Replace `53102443916` in the Set node with your webhook or CRM supplier ABN, ACN, or entity name.",
+        "height": 280,
+        "width": 520,
+        "color": 4
+      },
+      "id": "sticky-note-1",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        -20
+      ]
+    }
+  ],
+  "connections": {
+    "When clicking Execute Workflow": {
+      "main": [
+        [
+          {
+            "node": "Set Supplier ABN or ACN",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Supplier ABN or ACN": {
+      "main": [
+        [
+          {
+            "node": "Verify Australian KYB via API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Australian KYB via API": {
+      "main": [
+        [
+          {
+            "node": "KYB Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

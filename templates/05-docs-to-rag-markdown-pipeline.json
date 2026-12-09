@@ -7,20 +7,28 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
         "resource": "webRag",
         "operation": "markdown",
         "url": "https://fastapi.tiangolo.com/tutorial/first-steps/",
-        "extraParamsJson": "{\"chunkSize\":2000}"
+        "additionalFields": {
+          "chunkSize": 2000
+        }
       },
       "id": "ii-markdown-1",
       "name": "Convert Docs to RAG Chunks",
       "type": "n8n-nodes-irrigating-intelligence.irrigatingIntelligence",
       "typeVersion": 1,
-      "position": [460, 300],
+      "position": [
+        460,
+        300
+      ],
       "credentials": {
         "irrigatingIntelligenceApi": {
           "id": "YOUR_CREDENTIAL_ID",

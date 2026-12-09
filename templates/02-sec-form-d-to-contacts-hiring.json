@@ -4,27 +4,45 @@
     {
       "parameters": {
         "rule": {
-          "interval": [{ "field": "weeks", "triggerAtDay": [1] }]
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ]
+            }
+          ]
         }
       },
       "id": "schedule-1",
       "name": "Weekly Monday Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
         "resource": "marketSignals",
         "operation": "sec-form-d",
-        "q": "AI",
-        "extraParamsJson": "{\"days\":14,\"operatingOnly\":true,\"excludeAmendments\":true,\"limit\":15}"
+        "additionalFields": {
+          "keyword": "AI",
+          "days": 14,
+          "operatingOnly": true,
+          "excludeAmendments": true,
+          "maxResults": 15
+        }
       },
       "id": "ii-sec-formd-1",
       "name": "SEC Form D Operating Filings",
       "type": "n8n-nodes-irrigating-intelligence.irrigatingIntelligence",
       "typeVersion": 1,
-      "position": [460, 300],
+      "position": [
+        460,
+        300
+      ],
       "credentials": {
         "irrigatingIntelligenceApi": {
           "id": "YOUR_CREDENTIAL_ID",

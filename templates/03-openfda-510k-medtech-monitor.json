@@ -4,27 +4,44 @@
     {
       "parameters": {
         "rule": {
-          "interval": [{ "field": "weeks", "triggerAtDay": [1] }]
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ]
+            }
+          ]
         }
       },
       "id": "schedule-fda-1",
       "name": "Weekly Clearance Check",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
         "resource": "marketSignals",
         "operation": "fda-signals",
-        "q": "imaging",
-        "extraParamsJson": "{\"type\":\"510k\",\"days\":30,\"limit\":20}"
+        "fdaType": "510k",
+        "additionalFields": {
+          "keyword": "imaging",
+          "days": 30,
+          "maxResults": 20
+        }
       },
       "id": "ii-fda-1",
       "name": "openFDA 510(k) Clearances",
       "type": "n8n-nodes-irrigating-intelligence.irrigatingIntelligence",
       "typeVersion": 1,
-      "position": [460, 300],
+      "position": [
+        460,
+        300
+      ],
       "credentials": {
         "irrigatingIntelligenceApi": {
           "id": "YOUR_CREDENTIAL_ID",

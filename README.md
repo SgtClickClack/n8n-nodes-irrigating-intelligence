@@ -1,6 +1,6 @@
 # n8n-nodes-irrigating-intelligence
 
-Official n8n community node (zero runtime dependencies, `usableAsTool: true` enabled for n8n AI Agents) connecting your workflows to all **15 Irrigating Intelligence B2B, Regulatory & AI/RAG APIs**.
+n8n community node (zero runtime dependencies, `usableAsTool: true` enabled for n8n AI Agents) connecting your workflows to all **15 Irrigating Intelligence B2B, Regulatory & AI/RAG APIs**.
 
 ## Included Operations
 
@@ -27,7 +27,8 @@ Official n8n community node (zero runtime dependencies, `usableAsTool: true` ena
 3. Live 30-day API uptime & latency telemetry: https://irrigatingintelligence.com/status.
 4. In n8n, go to **Settings -> Community Nodes -> Install** and enter `n8n-nodes-irrigating-intelligence`.
 5. Add **Irrigating Intelligence API** credentials with your `kb_free_...` or `kb_live_...` key.
-6. Connect the node directly into workflows or attach it to an **n8n AI Agent** tool slot (`usableAsTool: true`).
+6. Pick a resource and operation. Each operation shows its own fields; optional ones are under **Additional Fields**.
+7. Connect the node directly into workflows or attach it to an **n8n AI Agent** tool slot (`usableAsTool: true`).
 
 ## 5 Importable Workflow Templates (`templates/`)
 
