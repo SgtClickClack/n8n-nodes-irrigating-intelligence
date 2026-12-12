@@ -1,5 +1,5 @@
 {
-  "name": "Australian KYB Onboarding Verification (ABR + ASIC + ACNC + AusTender)",
+  "name": "Verify Australian KYB details with Irrigating Intelligence",
   "nodes": [
     {
       "parameters": {},
@@ -27,7 +27,7 @@
         "options": {}
       },
       "id": "set-abn-1",
-      "name": "Set Supplier ABN or ACN",
+      "name": "Set Supplier ABN",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
@@ -45,7 +45,7 @@
         "queryParameters": {
           "parameters": [
             {
-              "name": "q",
+              "name": "abn",
               "value": "={{ $json.abn }}"
             },
             {
@@ -100,8 +100,8 @@
     },
     {
       "parameters": {
-        "content": "## Australian KYB Onboarding Verification\n\nUses the built-in n8n **HTTP Request** node to call the unified Irrigating Intelligence AU KYB API (`GET https://irrigatingintelligence.com/api/au-kyb`), returning ATO Modulo-89 checksum, live ABR entity status, GST registration date, ASIC company status, ACNC charity flags, and AusTender federal contracts in one call.\n\n### Setup\n1. Claim a free 100-call starter key (no credit card required) at https://irrigatingintelligence.com/apis#free-key\n2. Create a **Header Auth** credential on the HTTP Request node:\n   - **Name:** `X-API-Key`\n   - **Value:** your starter key\n3. Replace `53102443916` in the Set node with your webhook or CRM supplier ABN, ACN, or entity name.",
-        "height": 280,
+        "content": "## Verify an Australian supplier before onboarding\n\nChecks one ABN against the Australian Business Register, ASIC, the ACNC charity register and AusTender in a single call to the Irrigating Intelligence AU KYB API, using the built-in **HTTP Request** node.\n\nIt returns ABN status, GST registration, ASIC company status, charity status, federal contracts and a pass/fail summary with risk flags. Suppliers that pass go to **Supplier Approved**; the rest go to **Needs Manual Review**.\n\n### Setup\n1. Get a free API key (250 calls a month, no card) at https://irrigatingintelligence.com/apis#free-key\n2. On the HTTP Request node, create a **Header Auth** credential: Name `X-API-Key`, Value: your key.\n3. Replace `53102443916` in **Set Supplier ABN** with the ABN from your form, CRM or webhook.\n4. Connect the two outcome nodes to your CRM, Slack or email.",
+        "height": 420,
         "width": 520,
         "color": 4
       },
@@ -110,8 +110,102 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        240,
-        -20
+        -320,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "Supplier Approved-s",
+              "name": "status",
+              "value": "approved",
+              "type": "string"
+            },
+            {
+              "id": "Supplier Approved-e",
+              "name": "entityName",
+              "value": "={{ $json.abr.entityName }}",
+              "type": "string"
+            },
+            {
+              "id": "Supplier Approved-a",
+              "name": "abn",
+              "value": "={{ $json.abnFormatted }}",
+              "type": "string"
+            },
+            {
+              "id": "Supplier Approved-r",
+              "name": "riskFlags",
+              "value": "={{ $json.kybSummary.riskFlags }}",
+              "type": "array"
+            },
+            {
+              "id": "Supplier Approved-n",
+              "name": "nextStep",
+              "value": "Active ABN, GST registered, no risk flags. Continue onboarding.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "supplier-approved",
+      "name": "Supplier Approved",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1180,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "Needs Manual Review-s",
+              "name": "status",
+              "value": "review",
+              "type": "string"
+            },
+            {
+              "id": "Needs Manual Review-e",
+              "name": "entityName",
+              "value": "={{ $json.abr.entityName }}",
+              "type": "string"
+            },
+            {
+              "id": "Needs Manual Review-a",
+              "name": "abn",
+              "value": "={{ $json.abnFormatted }}",
+              "type": "string"
+            },
+            {
+              "id": "Needs Manual Review-r",
+              "name": "riskFlags",
+              "value": "={{ $json.kybSummary.riskFlags }}",
+              "type": "array"
+            },
+            {
+              "id": "Needs Manual Review-n",
+              "name": "nextStep",
+              "value": "Check the risk flags before paying or onboarding this supplier.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "needs-manual-review",
+      "name": "Needs Manual Review",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1180,
+        400
       ]
     }
   ],
@@ -120,14 +214,14 @@
       "main": [
         [
           {
-            "node": "Set Supplier ABN or ACN",
+            "node": "Set Supplier ABN",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Set Supplier ABN or ACN": {
+    "Set Supplier ABN": {
       "main": [
         [
           {
@@ -143,6 +237,24 @@
         [
           {
             "node": "KYB Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KYB Passed?": {
+      "main": [
+        [
+          {
+            "node": "Supplier Approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Needs Manual Review",
             "type": "main",
             "index": 0
           }
