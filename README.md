@@ -30,13 +30,14 @@ n8n community node (zero runtime dependencies, `usableAsTool: true` enabled for 
 6. Pick a resource and operation. Each operation shows its own fields; optional ones are under **Additional Fields**.
 7. Connect the node directly into workflows or attach it to an **n8n AI Agent** tool slot (`usableAsTool: true`).
 
-## 5 Importable Workflow Templates (`templates/`)
+## 6 Importable Workflow Templates (`templates/`)
 
 - `templates/01-australian-kyb-onboarding.json`: Australian KYB check (ABR + ASIC + ACNC + AusTender)
 - `templates/02-sec-form-d-to-contacts-hiring.json`: Weekly SEC Form D operating-company monitor
 - `templates/03-openfda-510k-medtech-monitor.json`: Weekly openFDA 510(k) MedTech clearance monitor
 - `templates/04-ai-readiness-seo-audit.json`: Website AI-Readiness (`llms.txt`) + DMARC deliverability audit
 - `templates/05-docs-to-rag-markdown-pipeline.json`: Docs URL to token-counted RAG Markdown chunks
+- `templates/06-xero-weekly-supplier-abn-audit.json`: Weekly Xero supplier ABN and GST audit, emails only the suppliers that need attention
 
 ## Maintainer Note: Provenance Publishing
 

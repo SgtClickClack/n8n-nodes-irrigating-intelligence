@@ -1,0 +1,318 @@
+{
+  "name": "Weekly Xero supplier ABN and GST audit with email alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly Xero supplier ABN and GST audit\n\nAustralian businesses must withhold 47% from payments to suppliers with no valid ABN, and can't claim GST credits on bills from suppliers that aren't registered for GST. Xero doesn't warn you when a supplier's ABN is cancelled or it leaves the GST register.\n\nEvery Monday this workflow reads your Xero supplier contacts, checks each ABN against the Australian Business Register, and emails you **only** the suppliers that need attention: cancelled or missing ABNs, invalid ABNs, not registered for GST, ASIC-deregistered companies and names that don't match the ABN.\n\n### Setup\n1. Get a free API key (250 supplier checks a month, no card) at https://irrigatingintelligence.com/apis#free-key\n2. **Get Xero Contacts**: connect your Xero OAuth2 credential and pick your organisation.\n3. **Check ABNs**: create a **Header Auth** credential with Name `X-API-Key` and your key as the Value.\n4. **Send Alert Email**: connect SMTP (or swap in Gmail, Outlook or Slack) and set the To address.\n5. Change the schedule if you want a different day.\n\nEach supplier uses one check. The free key covers about 60 suppliers a week.",
+        "height": 620,
+        "width": 560,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Read suppliers from Xero\nPulls every contact, keeps active suppliers, and takes the ABN from the contact's Tax Number field. Suppliers with no ABN are checked too, because they are the 47% withholding risk.",
+        "height": 260,
+        "width": 480,
+        "color": 7
+      },
+      "id": "sticky-xero",
+      "name": "Note: Xero",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Check against the ABN register\nSends up to 5 suppliers per request to the ABN audit API, then splits the results into one item per supplier.",
+        "height": 260,
+        "width": 460,
+        "color": 7
+      },
+      "id": "sticky-check",
+      "name": "Note: Check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Email only the problems\nSuppliers that pass are dropped. If everything passes, no email is sent.",
+        "height": 260,
+        "width": 680,
+        "color": 7
+      },
+      "id": "sticky-alert",
+      "name": "Note: Alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "schedule",
+      "name": "Every Monday 7am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "operation": "getAll",
+        "organizationId": "",
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "xero-contacts",
+      "name": "Get Xero Contacts",
+      "type": "n8n-nodes-base.xero",
+      "typeVersion": 1,
+      "position": [
+        240,
+        360
+      ],
+      "credentials": {
+        "xeroOAuth2Api": {
+          "id": "",
+          "name": "Xero account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keep active supplier contacts and send them to the audit in groups of 5\nconst suppliers = $input.all()\n  .map((item) => item.json)\n  .filter((c) => c.IsSupplier === true && c.ContactStatus !== 'ARCHIVED')\n  .map((c, i) => ({\n    rowIndex: i + 1,\n    supplierName: c.Name || '',\n    abn: String(c.TaxNumber || '').replace(/\\s+/g, ''),\n  }));\n\nconst chunks = [];\nfor (let i = 0; i < suppliers.length; i += 5) {\n  chunks.push({ json: { mode: 'batch', suppliers: suppliers.slice(i, i + 5) } });\n}\nreturn chunks;"
+      },
+      "id": "prep",
+      "name": "Group Suppliers in 5s",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://irrigatingintelligence.com/api/abn-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: \"batch\", suppliers: $json.suppliers }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          }
+        }
+      },
+      "id": "audit",
+      "name": "Check ABNs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "id": "split",
+      "name": "One Item per Supplier",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "not-pass",
+              "leftValue": "={{ $json.riskLevel }}",
+              "rightValue": "pass",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "filter",
+      "name": "Needs Attention",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [
+        1260,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build one HTML summary of every supplier that needs attention\nconst rows = $input.all().map((item) => item.json);\nconst esc = (s) => String(s ?? '').replace(/[&<>\"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[ch]));\n\nconst tableRows = rows.map((r) => `<tr>\n  <td>${esc(r.inputSupplierName)}</td>\n  <td>${esc(r.abnFormatted || r.inputAbn || 'No ABN in Xero')}</td>\n  <td>${esc(r.riskLevel)}</td>\n  <td>${esc((r.flags || []).join(', '))}</td>\n  <td>${esc(r.actionRequired)}</td>\n</tr>`).join('');\n\nconst high = rows.filter((r) => r.riskLevel === 'high').length;\nconst html = `<p>The weekly ABN check found <b>${rows.length}</b> Xero supplier(s) to look at (${high} high risk).</p>\n<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\">\n<tr><th>Supplier</th><th>ABN</th><th>Risk</th><th>Flags</th><th>What to do</th></tr>\n${tableRows}\n</table>\n<p>Checked against the Australian Business Register. Fix the contact in Xero or ask the supplier before the next payment.</p>`;\n\nreturn [{ json: { subject: `Supplier ABN check: ${rows.length} supplier(s) need attention`, html, count: rows.length, high } }];"
+      },
+      "id": "build-email",
+      "name": "Build Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "alerts@example.com",
+        "toEmail": "accounts@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "send",
+      "name": "Send Alert Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1740,
+        360
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday 7am": {
+      "main": [
+        [
+          {
+            "node": "Get Xero Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Xero Contacts": {
+      "main": [
+        [
+          {
+            "node": "Group Suppliers in 5s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group Suppliers in 5s": {
+      "main": [
+        [
+          {
+            "node": "Check ABNs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check ABNs": {
+      "main": [
+        [
+          {
+            "node": "One Item per Supplier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Item per Supplier": {
+      "main": [
+        [
+          {
+            "node": "Needs Attention",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Attention": {
+      "main": [
+        [
+          {
+            "node": "Build Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Summary": {
+      "main": [
+        [
+          {
+            "node": "Send Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
