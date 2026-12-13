@@ -19,6 +19,22 @@
     },
     {
       "parameters": {
+        "content": "## Video walkthrough\n\n@[youtube](svr3oGp9pSA)",
+        "height": 360,
+        "width": 560,
+        "color": 5
+      },
+      "id": "sticky-video",
+      "name": "Video Walkthrough",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        710
+      ]
+    },
+    {
+      "parameters": {
         "content": "### 1. Read suppliers from Xero\nPulls every contact, keeps active suppliers, and takes the ABN from the contact's Tax Number field. Suppliers with no ABN are checked too, because they are the 47% withholding risk.",
         "height": 260,
         "width": 480,
