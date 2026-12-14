@@ -20,15 +20,61 @@ n8n community node (zero runtime dependencies, `usableAsTool: true` enabled for 
 - Australian Public Holidays & Business Days (`/api/au-holidays`)
 - RSS, Atom & Podcast Feed to Clean JSON (`/api/rss-to-json`)
 
-## Setup
+## Installation
 
-1. Grab a free **100-call sandbox key** (no card required), `$5` Starter Credit Pack (`2,500` calls), or upgrade (`$19/mo` for 10,000 calls) at https://irrigatingintelligence.com/apis#free-key.
-2. Manage keys, inspect 30-day request logs, run bulk CSV enrichments, or test all 15 endpoints live in the **Developer Portal**: https://irrigatingintelligence.com/dashboard.
-3. Live 30-day API uptime & latency telemetry: https://irrigatingintelligence.com/status.
-4. In n8n, go to **Settings -> Community Nodes -> Install** and enter `n8n-nodes-irrigating-intelligence`.
-5. Add **Irrigating Intelligence API** credentials with your `kb_free_...` or `kb_live_...` key.
-6. Pick a resource and operation. Each operation shows its own fields; optional ones are under **Additional Fields**.
-7. Connect the node directly into workflows or attach it to an **n8n AI Agent** tool slot (`usableAsTool: true`).
+In n8n, go to **Settings > Community Nodes > Install** and enter `n8n-nodes-irrigating-intelligence`.
+
+## Authentication
+
+1. Get a free API key (250 calls a month, no card) at https://irrigatingintelligence.com/apis#free-key. Free keys start with `kb_free_`, paid keys with `kb_live_`.
+2. In n8n, open **Credentials > Add credential**, choose **Irrigating Intelligence API** and paste the key into **API Key**.
+3. Click **Save**. n8n tests the key with a one-result ABN search. The node sends the key in the `X-API-Key` header on every request.
+
+Each successful call uses one credit; failed calls are refunded. Usage and keys can be managed at https://irrigatingintelligence.com/dashboard.
+
+## Usage example: look up an Australian business
+
+1. Add the **Irrigating Intelligence** node after any trigger (for example **Manual Trigger**).
+2. Select the credential you created.
+3. Set **Operation** to **Australian ABN Lookup**.
+4. Set **Search By** to **Business Name** and **Business Name** to `Atlassian`. To check one known business instead, set **Search By** to **ABN** and enter the 11-digit ABN, for example `53102443916`.
+5. Optional: under **Additional Fields**, set **Max Results** (default 5).
+6. Click **Execute step**.
+
+Sample output (one result shown, trimmed):
+
+```json
+{
+  "query": "Atlassian",
+  "activeOnly": true,
+  "count": 3,
+  "results": [
+    {
+      "abn": "53102443916",
+      "abnFormatted": "53 102 443 916",
+      "entityName": "ATLASSIAN PTY LTD",
+      "abnStatus": "Active",
+      "isActive": true,
+      "entityType": "Australian Private Company",
+      "gstRegistered": true,
+      "gstEffectiveFrom": "08 Oct 2002",
+      "state": "NSW",
+      "postcode": "2000",
+      "acn": "102443916",
+      "abrUrl": "https://abr.business.gov.au/ABN/View/53102443916"
+    }
+  ]
+}
+```
+
+Use the fields in later nodes, for example an **IF** node on `{{ $json.results[0].gstRegistered }}` to stop paying suppliers that are not registered for GST.
+
+Every operation works the same way: pick it under **Operation**, fill in the required fields, and find optional filters under **Additional Fields**. The node can also be attached to an **AI Agent** as a tool.
+
+## Resources
+
+- API reference: https://irrigatingintelligence.com/docs
+- Status: https://irrigatingintelligence.com/status
 
 ## 6 Importable Workflow Templates (`templates/`)
 

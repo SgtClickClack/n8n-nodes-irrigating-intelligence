@@ -220,6 +220,7 @@ export class IrrigatingIntelligence implements INodeType {
 			{
 				displayName: 'Search By',
 				name: 'searchBy',
+				required: true,
 				type: 'options',
 				noDataExpression: true,
 				options: [
@@ -306,6 +307,7 @@ export class IrrigatingIntelligence implements INodeType {
 			{
 				displayName: 'State',
 				name: 'holidayState',
+				required: true,
 				type: 'options',
 				options: AU_STATES,
 				default: 'NAT',
@@ -315,6 +317,7 @@ export class IrrigatingIntelligence implements INodeType {
 			{
 				displayName: 'Year',
 				name: 'year',
+				required: true,
 				type: 'number',
 				typeOptions: { minValue: 2000, maxValue: 2100 },
 				default: 2026,
@@ -371,6 +374,7 @@ export class IrrigatingIntelligence implements INodeType {
 			{
 				displayName: 'Signal Type',
 				name: 'signalType',
+				required: true,
 				type: 'options',
 				options: [
 					{ name: 'All', value: 'all' },
@@ -393,6 +397,7 @@ export class IrrigatingIntelligence implements INodeType {
 			{
 				displayName: 'Signal Type',
 				name: 'fdaType',
+				required: true,
 				type: 'options',
 				options: [
 					{ name: '510(k) Clearances', value: '510k' },
@@ -421,6 +426,7 @@ export class IrrigatingIntelligence implements INodeType {
 			{
 				displayName: 'ATS Platform',
 				name: 'ats',
+				required: true,
 				type: 'options',
 				options: [
 					{ name: 'Ashby', value: 'ashby' },
@@ -464,6 +470,7 @@ export class IrrigatingIntelligence implements INodeType {
 			{
 				displayName: 'Find App By',
 				name: 'appLookup',
+				required: true,
 				type: 'options',
 				noDataExpression: true,
 				options: [
@@ -552,6 +559,7 @@ export class IrrigatingIntelligence implements INodeType {
 			{
 				displayName: 'Check By',
 				name: 'domainLookup',
+				required: true,
 				type: 'options',
 				noDataExpression: true,
 				options: [
@@ -641,7 +649,9 @@ export class IrrigatingIntelligence implements INodeType {
 					});
 					continue;
 				}
-				if (error instanceof NodeOperationError) throw error;
+				if (error instanceof NodeOperationError) {
+					throw new NodeOperationError(this.getNode(), error.message, { itemIndex: i, description: error.description ?? undefined });
+				}
 				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 			}
 		}
