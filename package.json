@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-irrigating-intelligence",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "n8n community node for Irrigating Intelligence: Australian ABN/KYB, AusTender, SEC EDGAR, openFDA 510(k), website enrichment, domain intel and RAG APIs. Zero runtime dependencies; usable as an AI Agent tool.",
   "keywords": [
     "n8n-community-node-package",

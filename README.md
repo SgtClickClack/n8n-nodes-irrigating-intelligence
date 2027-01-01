@@ -22,7 +22,21 @@ n8n community node (zero runtime dependencies, `usableAsTool: true` enabled for 
 
 ## Installation
 
-In n8n, go to **Settings > Community Nodes > Install** and enter `n8n-nodes-irrigating-intelligence`.
+### n8n Cloud (nodes panel)
+
+Only the instance owner or an admin can install a verified community node; other members can use it once it is installed.
+
+1. In the n8n Cloud Admin Panel, check that **Verified community nodes** is turned on.
+2. Open a workflow and open the nodes panel (select **+** or press **N**).
+3. Search for **Irrigating Intelligence**.
+4. Under **More from the community**, select the node, then select **Install**.
+5. Add the node to your workflow.
+
+n8n Cloud installs the version n8n has verified, which can be older than the latest release on npm. See the [n8n guide to installing verified community nodes](https://docs.n8n.io/integrations/community-nodes/installation-and-management/install-verified-community-nodes).
+
+### Self-hosted n8n
+
+Go to **Settings > Community Nodes > Install** and enter `n8n-nodes-irrigating-intelligence`.
 
 ## Authentication
 
@@ -68,6 +82,8 @@ Sample output (one result shown, trimmed):
 ```
 
 Use the fields in later nodes, for example an **IF** node on `{{ $json.results[0].gstRegistered }}` to stop paying suppliers that are not registered for GST.
+
+**Australian Public Holidays** returns the current year (in the workflow timezone) while **Year** is `0`. Enter a year such as `2028` to fetch a specific one.
 
 Every operation works the same way: pick it under **Operation**, fill in the required fields, and find optional filters under **Additional Fields**. The node can also be attached to an **AI Agent** as a tool.
 
