@@ -94,12 +94,16 @@ Every operation works the same way: pick it under **Operation**, fill in the req
 
 ## 6 Importable Workflow Templates (`templates/`)
 
-- `templates/01-australian-kyb-onboarding.json`: Australian KYB check (ABR + ASIC + ACNC + AusTender)
+- `templates/01-australian-kyb-onboarding.json`: Australian supplier onboarding check. Tests the ABN format, looks up ABN and GST status and the email domain, then sorts each supplier into ready, finance review, hold or manual check
 - `templates/02-sec-form-d-to-contacts-hiring.json`: Weekly SEC Form D operating-company monitor
 - `templates/03-openfda-510k-medtech-monitor.json`: Weekly openFDA 510(k) MedTech clearance monitor
 - `templates/04-ai-readiness-seo-audit.json`: Website AI-Readiness (`llms.txt`) + DMARC deliverability audit
 - `templates/05-docs-to-rag-markdown-pipeline.json`: Docs URL to token-counted RAG Markdown chunks
 - `templates/06-xero-weekly-supplier-abn-audit.json`: Weekly Xero supplier ABN and GST audit, emails only the suppliers that need attention
+
+## Maintainer Note: Checking Templates
+
+After `npm run build`, run `node scripts/validate-templates.mjs --self-test`. It checks every workflow in `templates/` against the built node (operations, fields, versions, connections) and proves that broken templates are caught.
 
 ## Maintainer Note: Provenance Publishing
 
