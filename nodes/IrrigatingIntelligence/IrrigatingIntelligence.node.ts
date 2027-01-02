@@ -319,9 +319,9 @@ export class IrrigatingIntelligence implements INodeType {
 				name: 'year',
 				required: true,
 				type: 'number',
-				typeOptions: { minValue: 2000, maxValue: 2100 },
-				default: 2026,
-				description: 'Calendar year',
+				typeOptions: { minValue: 0, maxValue: 2100 },
+				default: 0,
+				description: 'Calendar year, for example 2027. Leave at 0 to use the current year in the workflow timezone.',
 				displayOptions: forOps('au-holidays'),
 			},
 			additionalFields('au-holidays', [
@@ -666,6 +666,11 @@ const RENAMED: Record<string, string> = { maxResults: 'limit', usState: 'state',
 /** Operations whose keyword filter is sent as `q`; the others take `keyword`. */
 const KEYWORD_AS_Q = new Set(['sec-form-d', 'sec-signals', 'fda-signals']);
 
+/** The calendar year right now in the given IANA timezone. */
+function currentYear(timeZone: string): number {
+	return Number(new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric' }).format(new Date()));
+}
+
 /** Maps the node's fields to the API's query parameters for one item. */
 function buildQuery(ctx: IExecuteFunctions, operation: string, i: number): IDataObject {
 	const qs: IDataObject = {};
@@ -679,7 +684,7 @@ function buildQuery(ctx: IExecuteFunctions, operation: string, i: number): IData
 			break;
 		case 'au-holidays':
 			qs.state = ctx.getNodeParameter('holidayState', i);
-			qs.year = ctx.getNodeParameter('year', i);
+			qs.year = ctx.getNodeParameter('year', i) || currentYear(ctx.getTimezone());
 			break;
 		case 'sec-signals':
 			qs.signalType = ctx.getNodeParameter('signalType', i);
