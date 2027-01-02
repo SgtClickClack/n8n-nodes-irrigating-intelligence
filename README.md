@@ -83,7 +83,7 @@ Sample output (one result shown, trimmed):
 
 Use the fields in later nodes, for example an **IF** node on `{{ $json.results[0].gstRegistered }}` to stop paying suppliers that are not registered for GST.
 
-**Australian Public Holidays** returns the current year (in the workflow timezone) while **Year** is `0`. Enter a year such as `2028` to fetch a specific one.
+**Australian Public Holidays** returns the current year (in the workflow timezone) while **Year** is `0`. Enter a year from `2000` to `2100`, such as `2028`, to fetch a specific one; any other value stops with an error before a request is sent.
 
 Every operation works the same way: pick it under **Operation**, fill in the required fields, and find optional filters under **Additional Fields**. The node can also be attached to an **AI Agent** as a tool.
 
@@ -104,6 +104,10 @@ Every operation works the same way: pick it under **Operation**, fill in the req
 ## Maintainer Note: Checking Templates
 
 After `npm run build`, run `node scripts/validate-templates.mjs --self-test`. It checks every workflow in `templates/` against the built node (operations, fields, versions, connections) and proves that broken templates are caught.
+
+## Maintainer Note: Pull Request Checks
+
+`.github/workflows/ci.yml` runs `npm run lint`, `npm run build` and `npm test` on pull requests and pushes to `main`. It never publishes.
 
 ## Maintainer Note: Provenance Publishing
 

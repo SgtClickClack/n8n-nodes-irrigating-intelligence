@@ -27,7 +27,9 @@
   "main": "index.js",
   "scripts": {
     "build": "tsc && node -e \"const fs=require('fs');fs.copyFileSync('nodes/IrrigatingIntelligence/irrigating.svg','dist/nodes/IrrigatingIntelligence/irrigating.svg');fs.copyFileSync('nodes/IrrigatingIntelligence/irrigating.dark.svg','dist/nodes/IrrigatingIntelligence/irrigating.dark.svg')\"",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "lint": "eslint .",
+    "test": "node scripts/test-holiday-year.mjs && node scripts/validate-templates.mjs --self-test"
   },
   "peerDependencies": {
     "n8n-workflow": "*"
