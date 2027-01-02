@@ -1,15 +1,224 @@
 {
-  "name": "Australian KYB Onboarding Verification (ABR + ASIC + ACNC + AusTender)",
+  "name": "Australian supplier onboarding check (ABN, GST and email domain)",
   "nodes": [
     {
+      "parameters": {
+        "content": "## Check Australian suppliers before onboarding\n\nFor each supplier this workflow checks the ABN and the email domain, then sorts the supplier into one of four outcomes: **ready**, **finance review**, **hold** or **manual check**.\n\n### Setup\n1. Install the **Irrigating Intelligence** community node.\n2. Get a free API key (250 calls a month, no card) at https://irrigatingintelligence.com/apis#free-key\n3. Create an **Irrigating Intelligence API** credential and select it on **Check Australian KYB** and **Check Email Domain**.\n4. Select **Execute workflow**. The sample data has one public company and one ABN that is wrong on purpose.\n5. Replace **Sample Suppliers** with your form, sheet or CRM, keeping the same field names.\n6. Add your own Slack, email or sheet step after each outcome. Nothing is sent or saved as supplied.\n\nThe outcomes are a starting point for your own process, not legal, tax or financial advice. Have a person review them before you approve or pay a supplier.",
+        "height": 560,
+        "width": 480,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Check the input first\nRemoves spaces from the ABN and tests its check digits. A mistyped ABN, or a supplier with no email domain, goes to **Fix Supplier Details** without using an API call.\n\nPassing this test only means the number is well formed. The next step looks it up.",
+        "height": 250,
+        "width": 680,
+        "color": 7
+      },
+      "id": "note-input",
+      "name": "Note: Input Check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Two API calls per supplier\n**Check Australian KYB** runs Unified Australian KYB & Compliance. **Check Email Domain** runs Domain RDAP, MX, SPF & DMARC Intel.\n\nEach node tries twice with a fixed 5 second wait. If both tries fail, the supplier leaves through the node's **error output** and goes to **Manual Check**.",
+        "height": 250,
+        "width": 700,
+        "color": 7
+      },
+      "id": "note-api",
+      "name": "Note: API Calls",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Outcome rules (edit in Decide Outcome)\n- ABN not active: **hold**\n- No GST registration and expected spend at or above `reviewSpendAud`: **finance review**\n- Disposable email domain: **finance review**\n- Possible match to a deregistered company: **finance review**\n- Missing or incomplete result: **manual check**\n- Anything else: **ready**\n\n`reviewSpendAud` is an example figure for your own policy, not a tax rule. Missing MX, SPF or DMARC records are listed as notes only. Compare **registeredName** with the supplier name yourself.",
+        "height": 370,
+        "width": 700,
+        "color": 7
+      },
+      "id": "note-rules",
+      "name": "Note: Outcome Rules",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 4. Stay inside the free tier\nA free key allows 5 requests a minute. One supplier uses 2 requests, or 4 if both nodes need their second try. The workflow then waits 61 seconds before the next supplier and skips the wait after the last one.\n\nOther workflows, and repeat runs within a minute, share the same limit. Paid keys have no per-minute limit, so you can shorten the wait.",
+        "height": 270,
+        "width": 700,
+        "color": 7
+      },
+      "id": "note-limit",
+      "name": "Note: Free Tier Pause",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        860
+      ]
+    },
+    {
       "parameters": {},
-      "id": "manual-trigger-1",
-      "name": "When clicking Execute Workflow",
+      "id": "start",
+      "name": "Start Demo",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        240,
-        300
+        0,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Replace this node with your own form, sheet or CRM. Keep these field names.\nreturn [\n  {\n    json: {\n      supplierName: 'Atlassian',\n      abn: '53 102 443 916',\n      emailDomain: 'atlassian.com',\n      expectedAnnualSpendAud: 20000,\n    },\n  },\n  {\n    // The last digit of this ABN is wrong on purpose.\n    json: {\n      supplierName: 'Example Supplier',\n      abn: '53 102 443 917',\n      emailDomain: 'example.com',\n      expectedAnnualSpendAud: 5000,\n    },\n  },\n];"
+      },
+      "id": "sample-suppliers",
+      "name": "Sample Suppliers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Tidy the input and test the ABN check digits before using an API call\nconst WEIGHTS = [10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19];\n\nfunction abnLooksValid(abn) {\n  if (!/^[1-9][0-9]{10}$/.test(abn)) return false;\n  const digits = abn.split('').map(Number);\n  digits[0] -= 1;\n  return digits.reduce((sum, digit, i) => sum + digit * WEIGHTS[i], 0) % 89 === 0;\n}\n\nconst input = $input.item.json;\nconst abn = String(input.abn ?? '').replace(/[\\s-]/g, '');\n// Only the domain is sent to the API, never a full email address\nconst emailDomain = String(input.emailDomain ?? '').trim().toLowerCase().split('@').pop();\nconst spend = Number(input.expectedAnnualSpendAud);\n\nconst reasons = [];\nif (!abnLooksValid(abn)) reasons.push('The ABN is missing or mistyped.');\nif (!/^[a-z0-9-]+([.][a-z0-9-]+)+$/.test(emailDomain)) reasons.push('The email domain is missing or not valid.');\nif (input.expectedAnnualSpendAud === undefined || input.expectedAnnualSpendAud === null || input.expectedAnnualSpendAud === '' || !(spend >= 0)) {\n  reasons.push('The expected annual spend is missing or not a number.');\n}\n\nreturn {\n  json: {\n    supplierName: String(input.supplierName ?? '').trim(),\n    abn,\n    emailDomain,\n    expectedAnnualSpendAud: spend >= 0 ? spend : null,\n    inputValid: reasons.length === 0,\n    reasons,\n  },\n};"
+      },
+      "id": "check-input",
+      "name": "Check Supplier Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "input-valid-check",
+              "leftValue": "={{ $json.inputValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "input-valid",
+      "name": "Input Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fix-details-outcome",
+              "name": "outcome",
+              "value": "FIX_DETAILS",
+              "type": "string"
+            },
+            {
+              "id": "fix-details-nextStep",
+              "name": "nextStep",
+              "value": "Ask the supplier for corrected details. No API call was used.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "fix-details",
+      "name": "Fix Supplier Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "loop",
+      "name": "One Supplier at a Time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        880,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "all-results-checkedOn",
+              "name": "checkedOn",
+              "value": "={{ $now.toISODate() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "all-results",
+      "name": "All Results",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        240
       ]
     },
     {
@@ -17,33 +226,545 @@
         "resource": "australianGov",
         "operation": "au-kyb",
         "searchBy": "abn",
-        "abn": "53102443916",
+        "abn": "={{ $json.abn }}",
         "additionalFields": {
-          "includeTenders": true
+          "includeTenders": false
         }
       },
-      "id": "ii-kyb-1",
-      "name": "Irrigating Intelligence - AU KYB",
+      "id": "kyb",
+      "name": "Check Australian KYB",
       "type": "n8n-nodes-irrigating-intelligence.irrigatingIntelligence",
       "typeVersion": 1,
       "position": [
-        480,
-        300
+        1100,
+        440
       ],
-      "credentials": {
-        "irrigatingIntelligenceApi": {
-          "id": "YOUR_CREDENTIAL_ID",
-          "name": "Irrigating Intelligence API"
-        }
-      }
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "resource": "webRag",
+        "operation": "domain-intel",
+        "domainLookup": "domain",
+        "domain": "={{ $('One Supplier at a Time').item.json.emailDomain }}"
+      },
+      "id": "domain",
+      "name": "Check Email Domain",
+      "type": "n8n-nodes-irrigating-intelligence.irrigatingIntelligence",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        420
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Example figure for your own policy. Change it to suit your business.\nconst reviewSpendAud = 75000;\n\nconst supplier = $('One Supplier at a Time').item.json;\nconst kyb = $('Check Australian KYB').item.json;\nconst summary = kyb.kybSummary ?? {};\nconst mail = $input.item.json.deliverability ?? {};\nconst flags = Array.isArray(summary.riskFlags) ? summary.riskFlags : [];\n\nconst complete =\n  typeof summary.isActiveAbn === 'boolean' &&\n  typeof summary.gstRegistered === 'boolean' &&\n  typeof mail.isDisposableDomain === 'boolean';\n\nlet outcome = 'READY';\nconst reasons = [];\nif (summary.isActiveAbn === false) {\n  outcome = 'HOLD';\n  reasons.push('The ABN is not active.');\n} else if (!complete) {\n  outcome = 'MANUAL_CHECK';\n  reasons.push('The result was missing or incomplete.');\n} else {\n  if (!summary.gstRegistered && supplier.expectedAnnualSpendAud >= reviewSpendAud) {\n    reasons.push('Not registered for GST and expected spend is at or above the review figure.');\n  }\n  if (mail.isDisposableDomain) reasons.push('The email domain is a known disposable domain.');\n  if (flags.includes('DEREGISTERED_ASIC_COMPANY_MATCH')) reasons.push('Possible match to a deregistered company.');\n  if (reasons.length > 0) outcome = 'FINANCE_REVIEW';\n}\n\n// Listed for information only. These do not change the outcome.\nconst notes = flags.map((flag) => 'API flag: ' + flag);\nif (mail.hasMx === false) notes.push('No MX record found.');\nif (mail.hasSpf === false) notes.push('No SPF record found.');\nif (mail.hasDmarc === false) notes.push('No DMARC record found.');\n\nreturn {\n  json: {\n    supplierName: supplier.supplierName,\n    registeredName: kyb.abr?.entityName ?? null,\n    abn: supplier.abn,\n    abnActive: summary.isActiveAbn ?? null,\n    gstRegistered: summary.gstRegistered ?? null,\n    emailDomain: supplier.emailDomain,\n    expectedAnnualSpendAud: supplier.expectedAnnualSpendAud,\n    outcome,\n    reasons,\n    notes,\n  },\n};"
+      },
+      "id": "decide",
+      "name": "Decide Outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-ready",
+                    "leftValue": "={{ $json.outcome }}",
+                    "rightValue": "READY",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "READY"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-finance-review",
+                    "leftValue": "={{ $json.outcome }}",
+                    "rightValue": "FINANCE_REVIEW",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "FINANCE_REVIEW"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-hold",
+                    "leftValue": "={{ $json.outcome }}",
+                    "rightValue": "HOLD",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "HOLD"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "route-manual-check",
+                    "leftValue": "={{ $json.outcome }}",
+                    "rightValue": "MANUAL_CHECK",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "MANUAL_CHECK"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "route",
+      "name": "Route by Outcome",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1780,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "api-error-supplierName",
+              "name": "supplierName",
+              "value": "={{ $('One Supplier at a Time').item.json.supplierName }}",
+              "type": "string"
+            },
+            {
+              "id": "api-error-abn",
+              "name": "abn",
+              "value": "={{ $('One Supplier at a Time').item.json.abn }}",
+              "type": "string"
+            },
+            {
+              "id": "api-error-emailDomain",
+              "name": "emailDomain",
+              "value": "={{ $('One Supplier at a Time').item.json.emailDomain }}",
+              "type": "string"
+            },
+            {
+              "id": "api-error-outcome",
+              "name": "outcome",
+              "value": "MANUAL_CHECK",
+              "type": "string"
+            },
+            {
+              "id": "api-error-failedStep",
+              "name": "failedStep",
+              "value": "={{ $prevNode.name }}",
+              "type": "string"
+            },
+            {
+              "id": "api-error-reasons",
+              "name": "reasons",
+              "value": "={{ [$json.error || 'The API call failed.'] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "api-error",
+      "name": "Record API Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1560,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ready-nextStep",
+              "name": "nextStep",
+              "value": "These rules found nothing to review. Compare the registered name, then continue onboarding.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "ready",
+      "name": "Ready to Onboard",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2040,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "finance-nextStep",
+              "name": "nextStep",
+              "value": "Ask finance to review the reasons before onboarding.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "finance",
+      "name": "Finance Review",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2040,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "hold-nextStep",
+              "name": "nextStep",
+              "value": "Ask the supplier for a current ABN before paying.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "hold",
+      "name": "Hold Payment",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2040,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "manual-nextStep",
+              "name": "nextStep",
+              "value": "Look at the reasons, then run this supplier again or check it by hand.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "manual",
+      "name": "Manual Check",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2040,
+        740
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $('One Supplier at a Time').context.noItemsLeft ? 0 : 61 }}",
+        "unit": "seconds"
+      },
+      "id": "pause",
+      "name": "Free Tier Pause",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        700
+      ]
     }
   ],
   "connections": {
-    "When clicking Execute Workflow": {
+    "Start Demo": {
       "main": [
         [
           {
-            "node": "Irrigating Intelligence - AU KYB",
+            "node": "Sample Suppliers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample Suppliers": {
+      "main": [
+        [
+          {
+            "node": "Check Supplier Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Supplier Input": {
+      "main": [
+        [
+          {
+            "node": "Input Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Valid?": {
+      "main": [
+        [
+          {
+            "node": "One Supplier at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fix Supplier Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Supplier at a Time": {
+      "main": [
+        [
+          {
+            "node": "All Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Australian KYB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Australian KYB": {
+      "main": [
+        [
+          {
+            "node": "Check Email Domain",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record API Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Email Domain": {
+      "main": [
+        [
+          {
+            "node": "Decide Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record API Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide Outcome": {
+      "main": [
+        [
+          {
+            "node": "Route by Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Outcome": {
+      "main": [
+        [
+          {
+            "node": "Ready to Onboard",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finance Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hold Payment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manual Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready to Onboard": {
+      "main": [
+        [
+          {
+            "node": "Free Tier Pause",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finance Review": {
+      "main": [
+        [
+          {
+            "node": "Free Tier Pause",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hold Payment": {
+      "main": [
+        [
+          {
+            "node": "Free Tier Pause",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Check": {
+      "main": [
+        [
+          {
+            "node": "Free Tier Pause",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record API Error": {
+      "main": [
+        [
+          {
+            "node": "Manual Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free Tier Pause": {
+      "main": [
+        [
+          {
+            "node": "One Supplier at a Time",
             "type": "main",
             "index": 0
           }
