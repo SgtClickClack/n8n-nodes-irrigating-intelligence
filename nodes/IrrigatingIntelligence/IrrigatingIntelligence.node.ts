@@ -13,6 +13,10 @@ import {
 
 const BASE_URL = 'https://irrigatingintelligence.com/api';
 
+/** The years the public holidays API covers. */
+const MIN_YEAR = 2000;
+const MAX_YEAR = 2100;
+
 /** Shows a field only for the given operation(s). */
 function forOps(...operation: string[]) {
 	return { show: { operation } };
@@ -319,9 +323,9 @@ export class IrrigatingIntelligence implements INodeType {
 				name: 'year',
 				required: true,
 				type: 'number',
-				typeOptions: { minValue: 0, maxValue: 2100 },
+				typeOptions: { minValue: 0, maxValue: MAX_YEAR },
 				default: 0,
-				description: 'Calendar year, for example 2027. Leave at 0 to use the current year in the workflow timezone.',
+				description: 'Calendar year from 2000 to 2100, for example 2027. Leave at 0 to use the current year in the workflow timezone.',
 				displayOptions: forOps('au-holidays'),
 			},
 			additionalFields('au-holidays', [
@@ -671,6 +675,25 @@ function currentYear(timeZone: string): number {
 	return Number(new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric' }).format(new Date()));
 }
 
+/**
+ * The holiday year to request. 0 or empty means the current year; anything else must be a whole
+ * year the API covers. Expressions bypass the field's own limits, so the value is checked here.
+ */
+function holidayYear(ctx: IExecuteFunctions, i: number): number {
+	const raw = ctx.getNodeParameter('year', i) as unknown;
+	const value = typeof raw === 'string' ? raw.trim() : raw;
+	if (value === undefined || value === null || value === '') return currentYear(ctx.getTimezone());
+
+	const year = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
+	if (year === 0) return currentYear(ctx.getTimezone());
+	if (typeof year === 'number' && Number.isInteger(year) && year >= MIN_YEAR && year <= MAX_YEAR) return year;
+
+	throw new NodeOperationError(ctx.getNode(), `Year must be 0 or a whole year from ${MIN_YEAR} to ${MAX_YEAR}`, {
+		itemIndex: i,
+		description: `Received ${typeof raw === 'number' ? String(raw) : JSON.stringify(raw)}. Use 0 for the current year.`,
+	});
+}
+
 /** Maps the node's fields to the API's query parameters for one item. */
 function buildQuery(ctx: IExecuteFunctions, operation: string, i: number): IDataObject {
 	const qs: IDataObject = {};
@@ -684,7 +707,7 @@ function buildQuery(ctx: IExecuteFunctions, operation: string, i: number): IData
 			break;
 		case 'au-holidays':
 			qs.state = ctx.getNodeParameter('holidayState', i);
-			qs.year = ctx.getNodeParameter('year', i) || currentYear(ctx.getTimezone());
+			qs.year = holidayYear(ctx, i);
 			break;
 		case 'sec-signals':
 			qs.signalType = ctx.getNodeParameter('signalType', i);
